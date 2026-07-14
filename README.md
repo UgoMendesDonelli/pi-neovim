@@ -1,65 +1,125 @@
 # pi-neovim
 
-Pi extension: integrazione Neovim via socket msgpack-RPC.
+Pi extension: deep Neovim integration via socket-based msgpack-RPC.
 
-Espone 4 tool a PI: esecuzione Lua, comandi Ex, apertura file nel Neovim visibile, e riconnessione a caldo.
+Gives PI direct access to your Neovim instance — tree-sitter AST queries, LSP diagnostics, buffer manipulation, and all the power of a real editor's runtime. Not just file I/O: actual code intelligence.
 
-## Installazione
+## Why This Exists
+
+PI's built-in tools (`read`, `bash`, `write`) treat your codebase as plain text. They can grep, cat, and sed — but they can't _understand_ your code the way your editor does.
+
+**pi-neovim bridges that gap.** It connects PI to the same Neovim instance you're already using, giving the LLM access to:
+
+- **Tree-sitter ASTs** — query functions, classes, imports, call graphs with structural precision
+- **LSP diagnostics** — read errors, warnings, and hints from the language server
+- **Buffer awareness** — PI sees what you see, including unsaved changes
+- **User-visible editing** — open files in _your_ Neovim window, not some hidden buffer
+
+## Use Cases
+
+### 1. Refactoring with structural awareness
+
+> "Find every function called `handleUser` across the project."
+
+A grep would catch comments, strings, and false positives. With pi-neovim, PI runs a tree-sitter query through your Neovim — returning only actual function definitions and call sites. No noise.
+
+### 2. Diagnose errors without leaving the editor
+
+> "Why is this file failing? Show me the LSP diagnostics."
+
+PI reads LSP diagnostics directly from Neovim. It sees the same red squigglies you see — and can explain or fix them using the full context of your project.
+
+### 3. Navigate and analyze in the visible editor
+
+> "Open the main router file so I can look at it, then trace the middleware chain."
+
+PI opens files in _your_ Neovim window with `neovim_open`. You watch as it navigates, searches, and annotates — keeping you in the loop while the LLM does the heavy lifting.
+
+### 4. Multi-file search-and-replace with Ex commands
+
+> "Rename `UserProfile` to `AccountProfile` in all TypeScript files under `src/`."
+
+PI uses `:vimgrep` and `:%s` through your Neovim — no external tools, no shell escaping quirks. Work with `.ts`, `.tsx`, `.css` in one operation.
+
+### 5. Hot-switch between Neovim instances
+
+> "I restarted Neovim — reconnect to the new instance."
+
+`neovim_reconnect` disconnects from the old socket, scans for new ones, and reconnects. No restart, no loss of context.
+
+## How It Works
+
+```
+┌──────────┐  msgpack-RPC   ┌───────────┐
+│   PI     │ ◄────────────► │  Neovim   │
+│ (LLM)    │  Unix socket   │  (yours)  │
+└──────────┘                └───────────┘
+```
+
+PI talks to Neovim through the same msgpack-RPC protocol that Neovim plugins use. No middleware, no daemon — just a socket.
+
+### Two connection modes
+
+| Mode | How | When |
+|---|---|---|
+| **Socket** | Connect to `nvim --listen /tmp/pi-neovim.sock` | Your real, visible Neovim instance |
+| **Embed** | Spawn `nvim --embed --headless` | Fallback when no socket is found |
+
+Socket mode is recommended: PI works _inside_ your editor, you see every action.
+
+## Installation
 
 ```bash
 npm install pi-neovim
 ```
 
-PI carica automaticamente l'estensione dal progetto corrente.
+PI loads the extension automatically from the current project.
 
-## Requisiti
+## Requirements
 
-- **Neovim** ≥ 0.8 installato sul sistema
-- **PI** (Primal Intelligence) — l'estensione è inerte senza PI
+- **Neovim** ≥ 0.8
+- **PI** (the extension is inert without PI)
 
-## Uso
+## Setup
 
-Avvia Neovim con un socket Unix:
+Start Neovim with a Unix socket:
 
 ```bash
 nvim --listen /tmp/pi-neovim.sock
 ```
 
-PI si connette automaticamente. Se il socket non esiste, spawna un Neovim headless in background.
+PI connects on session start. If no socket is found, it spawns a headless Neovim as fallback.
 
-### Tool esposti
+### Tools Exposed
 
-| Tool | Descrizione |
+| Tool | Description |
 |---|---|
-| `neovim_eval_lua` | Esegue codice Lua in Neovim (tree-sitter, LSP, vim.api, ...) |
-| `neovim_command` | Esegue comandi Ex (`:e`, `:%s/...`, `:vimgrep`, `:g/...`) |
-| `neovim_open` | Apre un file nel Neovim visibile dell'utente |
-| `neovim_reconnect` | Riconnessione a caldo (es. dopo aver avviato `nvim --listen`) |
+| `neovim_eval_lua` | Execute Lua code in Neovim (tree-sitter, LSP, vim.api, …) |
+| `neovim_command` | Execute Ex commands (`:e`, `:%s/…`, `:vimgrep`, `:g/…`) |
+| `neovim_open` | Open a file in the user's visible Neovim window |
+| `neovim_reconnect` | Hot-switch to a different Neovim instance |
 
-## Sviluppo
+## Development
 
 ```bash
-git clone <repo>
+git clone git@github.com:UgoMendesDonelli/pi-neovim.git
 cd pi-neovim
 npm install
-npm test        # 21 test, node:test + tsx
+npm test        # 21 tests, node:test + tsx
 ```
 
-I test usano mock per `@earendil-works/pi-coding-agent` e `typebox` (forniti da PI runtime, non inclusi come dipendenze).
-
-## Struttura
+## Structure
 
 ```
 pi-neovim/
 ├── index.ts          # Entry point, lifecycle, reconnect
-├── client.ts         # Connessione socket/embed, EPIPE handling
-├── tools.ts          # 4 tool (eval_lua, command, open, reconnect)
-├── setup-tests.js    # Mock setup per test locali (pretest)
-├── client.test.ts    # 8 test: EPIPE resilience, disconnect, connect
-├── tools.test.ts     # 13 test: registrazione, esecuzione, errori
-└── package.json
+├── client.ts         # Socket/embed connection, EPIPE handling
+├── tools.ts          # 4 tool definitions
+├── setup-tests.js    # Mock setup for local tests (pretest)
+├── client.test.ts    # 8 tests: EPIPE resilience, disconnect, connect
+└── tools.test.ts     # 13 tests: registration, execution, error handling
 ```
 
-## Licenza
+## License
 
 MIT — Ugo Mendes Donelli (UMD)
