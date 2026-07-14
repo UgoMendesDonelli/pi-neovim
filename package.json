@@ -1,0 +1,30 @@
+{
+  "name": "pi-neovim",
+  "version": "0.1.0",
+  "description": "Pi extension: Neovim integration via socket-based msgpack-RPC",
+  "type": "module",
+  "license": "MIT",
+  "author": "Ugo Mendes Donelli <umd@hugowiz.it>",
+  "keywords": ["pi", "pi-extension", "neovim", "nvim", "msgpack"],
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "files": [
+    "index.ts",
+    "client.ts",
+    "tools.ts"
+  ],
+  "scripts": {
+    "pretest": "node setup-tests.js",
+    "test": "tsx --test client.test.ts tools.test.ts"
+  },
+  "dependencies": {
+    "neovim": "^5.3.0"
+  },
+  "devDependencies": {
+    "@sinclair/typebox": "^0.34.52",
+    "tsx": "^4.0.0"
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "version": 5,
+  "metadata": {
+    "instance_id": "749e857b-b444-4a75-b9ce-102352fd13fb",
+    "saved_at": "2026-07-14T16:17:17.088760712Z"
+  },
+  "data": {
+    "archived_cards": [],
+    "boards": [],
+    "cards": [],
+    "columns": [],
+    "graph": {
+      "cards": {
+        "edges": []
+      }
+    },
+    "sprints": []
+  }
+}
